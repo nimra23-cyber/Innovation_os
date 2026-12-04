@@ -1,0 +1,13 @@
+{
+  "id": "on-roadmap-completed",
+  "event": "agent.completed",
+  "conditions": {
+    "agentType": "roadmap"
+  },
+  "action": {
+    "type": "trigger_agent",
+    "target": "feasibility",
+    "parallel": false
+  },
+  "enabled": true
+}

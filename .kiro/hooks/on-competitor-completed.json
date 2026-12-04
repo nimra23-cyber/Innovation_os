@@ -1,0 +1,13 @@
+{
+  "id": "on-competitor-completed",
+  "event": "agent.completed",
+  "conditions": {
+    "agentType": "competitor"
+  },
+  "action": {
+    "type": "trigger_agent",
+    "target": "roadmap",
+    "parallel": false
+  },
+  "enabled": true
+}
