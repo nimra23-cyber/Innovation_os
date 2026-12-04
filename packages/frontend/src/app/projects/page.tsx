@@ -1,4 +1,5 @@
 import { formatDate } from '@/lib/utils';
+import { apiBaseUrl, ApiConfigError } from '@/lib/config';
 import { Badge } from '@/components/ui/Badge';
 
 interface AgentStatuses {
@@ -17,16 +18,30 @@ interface ProjectSummary {
   agentStatuses: AgentStatuses;
 }
 
-async function getProjects(): Promise<ProjectSummary[]> {
+export const dynamic = 'force-dynamic';
+
+interface ProjectsResult {
+  projects: ProjectSummary[];
+  error: string | null;
+}
+
+async function getProjects(): Promise<ProjectsResult> {
+  const base = apiBaseUrl();
+  if (!base && process.env.NODE_ENV === 'production') {
+    return { projects: [], error: new ApiConfigError().message };
+  }
   try {
-    const res = await fetch('http://localhost:3001/api/projects', {
-      cache: 'no-store',
-    });
-    if (!res.ok) return [];
+    const res = await fetch(`${base}/api/projects`, { cache: 'no-store' });
+    if (!res.ok) {
+      return { projects: [], error: `The server responded with an error (HTTP ${res.status}).` };
+    }
     const json = await res.json();
-    return json.data ?? [];
+    return { projects: json.data ?? [], error: null };
   } catch {
-    return [];
+    return {
+      projects: [],
+      error: 'Cannot reach the backend service. Please try again in a moment.',
+    };
   }
 }
 
@@ -55,7 +70,7 @@ function AgentSummary({ statuses }: { statuses: AgentStatuses }) {
 }
 
 export default async function ProjectsPage() {
-  const projects = await getProjects();
+  const { projects, error } = await getProjects();
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
@@ -88,7 +103,23 @@ export default async function ProjectsPage() {
         </a>
       </div>
 
-      {projects.length === 0 ? (
+      {error ? (
+        <div
+          role="alert"
+          className="rounded-2xl border border-red-500/30 bg-red-500/10 px-6 py-8 text-center"
+        >
+          <h2 className="text-lg font-semibold text-foreground mb-2">
+            We couldn&apos;t load your projects
+          </h2>
+          <p className="text-sm text-red-300">{error}</p>
+          <a
+            href="/projects"
+            className="mt-4 inline-block rounded-lg border border-border px-4 py-2 text-sm text-foreground hover:bg-secondary/50 transition-colors"
+          >
+            Try again
+          </a>
+        </div>
+      ) : projects.length === 0 ? (
         <div className="text-center py-24 border border-dashed border-border rounded-2xl">
           <div className="text-5xl mb-4">🚀</div>
           <h2 className="text-lg font-semibold text-foreground mb-2">No projects yet</h2>

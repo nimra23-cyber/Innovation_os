@@ -6,6 +6,7 @@
     "build": "next build",
     "start": "next start",
     "test": "jest",
+    "typecheck": "tsc --noEmit",
     "lint": "next lint"
   },
   "dependencies": {

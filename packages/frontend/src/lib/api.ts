@@ -1,13 +1,45 @@
-const API_BASE = '/api';
+import { apiBaseUrl } from './config';
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public readonly status: number,
+    public readonly fields?: Record<string, string>
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, {
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    ...options,
-  });
-  const json = await res.json();
-  if (!res.ok) throw new Error(json.error?.message || 'Request failed');
-  return json.data ?? json;
+  let res: Response;
+  try {
+    res = await fetch(`${apiBaseUrl()}/api${path}`, {
+      ...options,
+      headers: { 'Content-Type': 'application/json', ...options?.headers },
+    });
+  } catch {
+    throw new ApiError('Cannot reach the server. Check your connection and try again.', 0);
+  }
+
+  let json: unknown;
+  try {
+    json = await res.json();
+  } catch {
+    throw new ApiError(`The server returned an unreadable response (HTTP ${res.status}).`, res.status);
+  }
+
+  const body = json as { data?: T; error?: { message?: string; fields?: Record<string, string> } };
+
+  if (!res.ok) {
+    throw new ApiError(body.error?.message || 'Request failed', res.status, body.error?.fields);
+  }
+
+  // A "data" key is authoritative even when null (e.g. 202 "report not ready yet").
+  if (body && typeof body === 'object' && 'data' in body) {
+    return body.data as T;
+  }
+  return json as T;
 }
 
 export interface ProjectSummary {

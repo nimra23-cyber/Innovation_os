@@ -1,6 +1,7 @@
 'use client';
 import { useEffect } from 'react';
 import { useProjectStore } from '@/store/projectStore';
+import { apiBaseUrl } from '@/lib/config';
 import type { AgentType, AgentStatus } from '@innovationos/shared';
 
 interface UseSSEOptions {
@@ -15,7 +16,7 @@ export function useSSE(projectId: string, options: UseSSEOptions = {}) {
   useEffect(() => {
     if (!projectId) return;
 
-    const es = new EventSource(`/api/sse/${projectId}`);
+    const es = new EventSource(`${apiBaseUrl()}/api/sse/${projectId}`);
 
     es.addEventListener('agent_status', (e) => {
       try {

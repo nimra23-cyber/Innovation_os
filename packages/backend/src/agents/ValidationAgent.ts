@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { AgentType, IdeaData } from '@innovationos/shared';
 import { BaseAgent } from './BaseAgent';
 import { parseJsonSafe } from './parseJsonSafe';
+import type { Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma';
 import { AgentParseError } from '../lib/errors';
 
@@ -109,7 +110,7 @@ Respond with valid JSON only. Do not include any text outside the JSON object.`;
   }
 
   async persistOutput(projectId: string, output: ValidationOutput): Promise<void> {
-    await prisma.$transaction(async (tx) => {
+    await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
       const validationResult = await tx.validationResult.create({
         data: {
           projectId,

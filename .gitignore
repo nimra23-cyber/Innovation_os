@@ -8,15 +8,24 @@ dist/
 .next/
 out/
 build/
+.typecheck/
 
-# Environment
+# Environment and secrets (never commit; only *.example files are tracked)
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+.vercel/
 
 # Database
 *.db
 *.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
 
 # TypeScript
 *.tsbuildinfo
@@ -26,3 +35,6 @@ build/
 *.log
 coverage/
 .turbo/
+
+# Editor
+.vscode/

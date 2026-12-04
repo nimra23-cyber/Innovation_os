@@ -7,6 +7,7 @@ import { NotFoundError } from '../../lib/errors';
 jest.mock('../../lib/prisma', () => ({
   prisma: {
     projectWorkspace: { findUnique: jest.fn() },
+    agentRun: { findMany: jest.fn() },
     validationResult: { findUnique: jest.fn() },
     competitorAnalysis: { findUnique: jest.fn() },
     roadmapPhase: { findMany: jest.fn() },
@@ -36,6 +37,7 @@ jest.mock('../LLMClient', () => {
 
 import { prisma } from '../../lib/prisma';
 
+const mockAgentRunFind = prisma.agentRun.findMany as jest.Mock;
 const mockProjectFind = prisma.projectWorkspace.findUnique as jest.Mock;
 const mockValidationFind = prisma.validationResult.findUnique as jest.Mock;
 const mockCompetitorFind = prisma.competitorAnalysis.findUnique as jest.Mock;
@@ -141,6 +143,19 @@ const MOCK_REPORT = {
   generatedAt: new Date(),
   updatedAt: new Date(),
 };
+
+const ALL_AGENTS_COMPLETED = [
+  { agentType: 'validation', status: 'completed' },
+  { agentType: 'competitor', status: 'completed' },
+  { agentType: 'roadmap', status: 'completed' },
+  { agentType: 'feasibility', status: 'completed' },
+];
+
+// Default for every test in this file: all four required agents have completed.
+// (jest.clearAllMocks() in the inner beforeEach hooks keeps implementations.)
+beforeEach(() => {
+  mockAgentRunFind.mockResolvedValue(ALL_AGENTS_COMPLETED);
+});
 
 // ─── Helper: set up all mocks for a happy-path generate() call ────────────────
 
@@ -531,5 +546,52 @@ describe('Property 13 — Executive Summary Length Invariant', () => {
       ),
       { numRuns: 100 }
     );
+  });
+});
+
+// --- Guard: all core agents must be completed --------------------------------
+
+describe('ReportGenerator.generate() completion guard', () => {
+  let generator: ReportGenerator;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    generator = new ReportGenerator({ completeText: mockCompleteText } as any);
+  });
+
+  it('throws NotFoundError naming the agents that have not completed, and never writes a report', async () => {
+    setupHappyPath();
+    mockAgentRunFind.mockResolvedValue([
+      { agentType: 'validation', status: 'completed' },
+      { agentType: 'competitor', status: 'completed' },
+      { agentType: 'roadmap', status: 'running' },
+      { agentType: 'feasibility', status: 'pending' },
+    ]);
+
+    await expect(generator.generate('p1')).rejects.toThrow(NotFoundError);
+    await expect(generator.generate('p1')).rejects.toThrow(/roadmap, feasibility/);
+    expect(mockUpsert).not.toHaveBeenCalled();
+    expect(mockCompleteText).not.toHaveBeenCalled();
+  });
+
+  it('treats a missing AgentRun row as not completed', async () => {
+    setupHappyPath();
+    mockAgentRunFind.mockResolvedValue([{ agentType: 'validation', status: 'completed' }]);
+
+    await expect(generator.generate('p1')).rejects.toThrow(/competitor, roadmap, feasibility/);
+    expect(mockUpsert).not.toHaveBeenCalled();
+  });
+
+  it('a failed agent blocks report generation', async () => {
+    setupHappyPath();
+    mockAgentRunFind.mockResolvedValue([
+      { agentType: 'validation', status: 'completed' },
+      { agentType: 'competitor', status: 'failed' },
+      { agentType: 'roadmap', status: 'completed' },
+      { agentType: 'feasibility', status: 'completed' },
+    ]);
+
+    await expect(generator.generate('p1')).rejects.toThrow(/competitor/);
+    expect(mockUpsert).not.toHaveBeenCalled();
   });
 });
