@@ -6,12 +6,17 @@ export function requestLogger(req: Request, res: Response, next: NextFunction): 
 
   res.on('finish', () => {
     const duration = Date.now() - start;
-    logger.info({
-      method: req.method,
-      path: req.path,
-      statusCode: res.statusCode,
-      duration,
-    }, `${req.method} ${req.path} ${res.statusCode} - ${duration}ms`);
+    // `path` excludes the query string, which may carry user-supplied values.
+    logger.info(
+      {
+        requestId: req.id,
+        method: req.method,
+        path: req.path,
+        statusCode: res.statusCode,
+        duration,
+      },
+      `${req.method} ${req.path} ${res.statusCode} - ${duration}ms`
+    );
   });
 
   next();

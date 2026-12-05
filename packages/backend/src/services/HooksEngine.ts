@@ -54,8 +54,18 @@ export class HooksEngine {
     this.reportGenerator = reportGenerator;
   }
 
+  /** Number of enabled hooks currently loaded. The pipeline cannot start with zero. */
+  enabledCount(): number {
+    return this.hooks.length;
+  }
+
   async loadHooks(hooksDir?: string): Promise<void> {
-    const dir = hooksDir ?? path.resolve(process.cwd(), '../../../.kiro/hooks');
+    // Resolution order: explicit argument → HOOKS_DIR → <repo root>/.kiro/hooks.
+    // The default is derived from this file's location (not process.cwd()), so it is
+    // correct no matter which directory the server is started from.
+    // src/services or dist/services → four levels up is the repository root.
+    const dir =
+      hooksDir ?? process.env.HOOKS_DIR ?? path.resolve(__dirname, '../../../../.kiro/hooks');
 
     let files: string[];
     try {

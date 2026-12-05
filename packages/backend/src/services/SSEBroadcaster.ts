@@ -26,6 +26,32 @@ export class SSEBroadcaster {
     });
   }
 
+  /** Total open SSE connections across all projects. */
+  total(): number {
+    let n = 0;
+    for (const set of this.connections.values()) n += set.size;
+    return n;
+  }
+
+  /** Open SSE connections for one project. */
+  countFor(projectId: string): number {
+    return this.connections.get(projectId)?.size ?? 0;
+  }
+
+  /** Ends every open stream (used during graceful shutdown). */
+  closeAll(): void {
+    for (const set of this.connections.values()) {
+      for (const res of set) {
+        try {
+          res.end();
+        } catch {
+          /* already closed */
+        }
+      }
+    }
+    this.connections.clear();
+  }
+
   heartbeat(projectId: string): void {
     this.broadcast(projectId, 'heartbeat', { timestamp: new Date().toISOString() });
   }

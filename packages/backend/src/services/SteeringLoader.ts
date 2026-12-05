@@ -15,7 +15,8 @@ export class SteeringLoader {
     // Resolve .kiro/steering/ relative to the project root.
     // __dirname at runtime = packages/backend/src/services (or dist/services)
     // So we go up 4 levels to reach the monorepo root.
-    const steeringDir = path.resolve(__dirname, '../../../../.kiro/steering');
+    const steeringDir =
+      process.env.STEERING_DIR ?? path.resolve(__dirname, '../../../../.kiro/steering');
 
     let files: string[];
     try {
