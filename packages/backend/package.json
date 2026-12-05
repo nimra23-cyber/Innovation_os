@@ -55,6 +55,9 @@
       "**/__tests__/**/*.test.ts"
     ],
     "globalSetup": "<rootDir>/src/lib/__tests__/jest.setup.ts",
+    "setupFiles": [
+      "<rootDir>/src/lib/__tests__/jest.env.ts"
+    ],
     "transform": {
       "^.+\\.tsx?$": [
         "ts-jest",

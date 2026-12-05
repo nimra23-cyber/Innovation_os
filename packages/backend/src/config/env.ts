@@ -8,7 +8,8 @@ import { z } from 'zod';
  * - Validation errors list variable NAMES and reasons only. Values are never
  *   included in messages or logs.
  * - `.env` is loaded explicitly (never overriding real environment variables)
- *   and only outside production, where the host injects variables.
+ *   and only in development. It is skipped in production (the host injects
+ *   variables) and in test (tests must never read a developer's credentials).
  */
 
 const intFromEnv = (def: number, min: number, max: number) =>
